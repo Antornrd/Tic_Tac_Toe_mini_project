@@ -1,0 +1,23 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+pubspec.lock
+
+# Xcode / iOS
+ios/Pods/
+ios/Runner/GoogleService-Info.plist
+
+# Android
+android/app/google-services.json
+
+# Firebase auto-generated file
+lib/firebase_options.dart
+
+# IDE trash
+.vscode/
+.idea/
+*.iml
+
+# MacOS system files
+.DS_Store
