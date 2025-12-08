@@ -25,6 +25,9 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
   String? statusMessage;
   String? matchWinner;
 
+  bool isPlayerTurn = true;
+  String aiDifficulty = "Easy"; // default
+
   @override
   Widget build(BuildContext context) {
     final username = context.watch<UserProvider>().username;
@@ -32,7 +35,6 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text("🤖 AI Mode — $username"),
-        backgroundColor: Colors.blueAccent,
         actions: [
           IconButton(onPressed: resetMatch, icon: const Icon(Icons.refresh)),
         ],
@@ -40,14 +42,42 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
       body: Column(
         children: [
           const SizedBox(height: 10),
-          Text("Round: $roundsPlayed / 5", style: const TextStyle(fontSize: 18)),
+
+          _difficultySelector(),
+
+          const SizedBox(height: 10),
+          Text("Round: $roundsPlayed / 5",
+              style: const TextStyle(fontSize: 18)),
           const SizedBox(height: 10),
           Text("Score — You: $playerScore | AI: $aiScore",
               style: const TextStyle(fontSize: 18)),
           const SizedBox(height: 20),
-          Expanded(child: _buildBoard()),
+
+          Expanded(child: IgnorePointer(
+            ignoring: !isPlayerTurn,
+            child: _buildBoard(),
+          )),
+
           if (statusMessage != null) _statusPanel(),
         ],
+      ),
+    );
+  }
+
+  Widget _difficultySelector() {
+    return Padding(
+      padding: const EdgeInsets.all(10),
+      child: DropdownButton<String>(
+        value: aiDifficulty,
+        icon: const Icon(Icons.arrow_drop_down),
+        items: const [
+          DropdownMenuItem(value: "Easy", child: Text("Easy AI")),
+          DropdownMenuItem(value: "Medium", child: Text("Medium AI")),
+          DropdownMenuItem(value: "Hard", child: Text("Hard AI")),
+        ],
+        onChanged: (value) {
+          setState(() => aiDifficulty = value!);
+        },
       ),
     );
   }
@@ -63,7 +93,9 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
         child: Container(
           margin: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: Colors.blueGrey.shade200,
+            color: isPlayerTurn
+                ? Colors.blueGrey.shade200
+                : Colors.blueGrey.shade100,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Center(
@@ -107,10 +139,11 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
   // --- GAME LOGIC ---
 
   void _playMove(int index) {
-    if (board[index] != "" || matchWinner != null) return;
+    if (!isPlayerTurn || board[index] != "" || matchWinner != null) return;
 
     setState(() {
       board[index] = "X";
+      isPlayerTurn = false;
     });
 
     if (_isGameOver()) return;
@@ -119,14 +152,23 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
   }
 
   void _makeAiMove() {
+    if (matchWinner != null || statusMessage != null) return;
+
     int move = _bestMove();
     setState(() {
       board[move] = "O";
     });
+
     _isGameOver();
+
+    if (statusMessage == null) {
+      isPlayerTurn = true;
+    }
   }
 
   bool _isGameOver() {
+    if (statusMessage != null) return true;
+
     if (_checkWinner("X")) {
       playerScore += 3;
       roundsPlayed++;
@@ -158,7 +200,6 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
   void _updateMatch() {
     if (roundsPlayed >= 5) {
       matchWinner = playerScore > aiScore ? "Player" : "AI";
-
       final username = context.read<UserProvider>().username;
 
       LeaderboardService().saveAiMatch(
@@ -182,8 +223,44 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
     return false;
   }
 
+  // --- AI LOGIC WITH DIFFICULTY ---
+
   int _bestMove() {
-    // AI tries to win
+    switch (aiDifficulty) {
+      case "Easy":
+        return _randomMove();
+      case "Medium":
+        return _mediumMove();
+      case "Hard":
+        return _hardMove();
+    }
+    return _randomMove();
+  }
+
+  int _randomMove() {
+    final empty = board.asMap()
+        .entries
+        .where((e) => e.value == "")
+        .map((e) => e.key)
+        .toList();
+    empty.shuffle();
+    return empty.first;
+  }
+
+  int _mediumMove() {
+    // Try blocking first, otherwise random
+    for (int i = 0; i < 9; i++) {
+      if (board[i] == "") {
+        List<String> test = List.from(board);
+        test[i] = "X";
+        if (_checkTestWinner(test, "X")) return i;
+      }
+    }
+    return _randomMove();
+  }
+
+  int _hardMove() {
+    // Try win
     for (int i = 0; i < 9; i++) {
       if (board[i] == "") {
         List<String> test = List.from(board);
@@ -192,7 +269,7 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
       }
     }
 
-    // AI blocks player
+    // Block
     for (int i = 0; i < 9; i++) {
       if (board[i] == "") {
         List<String> test = List.from(board);
@@ -204,12 +281,8 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
     // center
     if (board[4] == "") return 4;
 
-    // pick first available
-    for (int i = 0; i < 9; i++) {
-      if (board[i] == "") return i;
-    }
-
-    return 0;
+    // first empty
+    return _randomMove();
   }
 
   bool _checkTestWinner(List<String> b, String player) {
@@ -224,6 +297,7 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
     setState(() {
       board = List.filled(9, "");
       statusMessage = null;
+      isPlayerTurn = true;
     });
   }
 
@@ -235,6 +309,7 @@ class _GameVsAiScreenState extends State<GameVsAiScreen> {
       roundsPlayed = 0;
       matchWinner = null;
       statusMessage = null;
+      isPlayerTurn = true;
     });
   }
 }
