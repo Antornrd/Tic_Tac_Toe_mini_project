@@ -5,14 +5,14 @@ class LeaderboardService {
   final CollectionReference<Map<String, dynamic>> _scoresRef =
       FirebaseFirestore.instance.collection('ai_leaderboard');
 
-  /// Charge tout le leaderboard IA UNE FOIS
+  /// load the entire leaderboard AI one time
   Future<List<Map<String, dynamic>>> loadLeaderboard() async {
     final query = await _scoresRef
         .orderBy('aiWins', descending: true)
         .orderBy('aiMatches', descending: true)
         .get();
 
-    // Logs pour voir ce que Firestore renvoie
+    // logs to see what firestore send back
     print("🔥 Firestore a renvoyé ${query.docs.length} documents");
     for (final d in query.docs) {
       print("🔥 DOC = ${d.data()}");
@@ -21,7 +21,7 @@ class LeaderboardService {
     return query.docs.map((e) => e.data()).toList();
   }
 
-  /// Appelé à la fin d'un match IA
+  /// at then end of a match vs AI
   Future<void> saveAiMatch({
     required bool playerWon,
     required String username,

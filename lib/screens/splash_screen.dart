@@ -28,7 +28,7 @@ final user = FirebaseAuth.instance.currentUser;
 
 if (!mounted) return;
 
-/// 🔹 If user NOT logged in → go login
+/// If user NOT logged in → go login
 if (user == null) {
   Navigator.pushReplacementNamed(context, "/login");
   return;
@@ -38,7 +38,7 @@ if (user == null) {
 String username = user.email ?? "Player";
 
 try {
-  /// 🔥 Try fetching username in Firestore
+  /// Try fetching username in Firestore
   final doc = await FirebaseFirestore.instance
       .collection("users")
       .doc(user.uid)
@@ -51,12 +51,12 @@ try {
   /// Fail silently, keep email as fallback
 }
 
-/// 🔥 Store inside Provider
+/// Store inside Provider
 if (mounted) {
   Provider.of<UserProvider>(context, listen: false).setUsername(username);
 }
 
-/// 🚀 Navigate to menu
+/// Navigate to menu
 if (mounted) {
   Navigator.pushReplacementNamed(context, "/menu");
 }

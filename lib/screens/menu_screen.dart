@@ -9,7 +9,7 @@ class MenuScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 🔹 Lire username depuis Provider
+    // Read username from Provider
     final username = Provider.of<UserProvider>(context).username ?? "Player";
 
     return Scaffold(
@@ -44,7 +44,7 @@ class MenuScreen extends StatelessWidget {
           ),
         ),
 
-        child: Center(   // <-- centrer tout verticalement
+        child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -53,7 +53,7 @@ class MenuScreen extends StatelessWidget {
 
               const SizedBox(height: 30),
 
-              // 🔥 Username centré, formaté
+              // Username at the center
               Text(
                 "Hello, $username 👋",
                 textAlign: TextAlign.center,
@@ -77,7 +77,7 @@ class MenuScreen extends StatelessWidget {
     );
   }
 
-  /// 🔥 Central button template
+  /// Central button template
   Widget _menuButton(
       BuildContext context, String label, String route, Color color) {
     return Container(

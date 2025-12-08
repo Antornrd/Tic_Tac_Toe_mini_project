@@ -27,12 +27,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
         builder: (context, snapshot) {
-          // 1) En cours de chargement
+          // 1) loading
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          // 2) Erreur -> on affiche l'erreur exacte pour debug
+          // 2) if errors we display them to debug
           if (snapshot.hasError) {
             return Center(
               child: Text(
@@ -43,7 +43,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             );
           }
 
-          // 3) Pas de données
+          // 3) no datas
           final data = snapshot.data ?? [];
           if (data.isEmpty) {
             return const Center(
@@ -54,7 +54,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             );
           }
 
-          // 4) On a des scores -> on affiche
+          // 4) display scores
           return ListView.builder(
             itemCount: data.length,
             itemBuilder: (_, index) {
